@@ -1,0 +1,48 @@
+{
+  "name": "pi-tmux-pane-title",
+  "version": "0.1.0",
+  "description": "Keep the current tmux pane title synchronized with the Pi session name.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi",
+    "tmux",
+    "pane-title"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/patlux/pi-tmux-pane-title.git"
+  },
+  "homepage": "https://github.com/patlux/pi-tmux-pane-title#readme",
+  "bugs": {
+    "url": "https://github.com/patlux/pi-tmux-pane-title/issues"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --experimental-strip-types --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm pack --dry-run"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=0.80.5"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^0.82.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

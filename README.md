@@ -18,16 +18,22 @@ Titles are passed directly to `tmux select-pane` and `tmux rename-window` as arg
 
 ## Install
 
-From this checkout:
+From npm:
 
 ```bash
-pi install /Users/patwoz/dev/Personal/pi/pi-tmux-pane-title
+pi install npm:pi-tmux-pane-title
 ```
 
 For a one-off test:
 
 ```bash
-pi -e /Users/patwoz/dev/Personal/pi/pi-tmux-pane-title
+pi -e npm:pi-tmux-pane-title
+```
+
+From a local checkout:
+
+```bash
+pi install /absolute/path/to/pi-tmux-pane-title
 ```
 
 Existing Pi processes need `/reload` or a restart after installation.

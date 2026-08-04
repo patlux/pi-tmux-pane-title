@@ -30,12 +30,6 @@ For a one-off test:
 pi -e npm:pi-tmux-pane-title
 ```
 
-From a local checkout:
-
-```bash
-pi install /absolute/path/to/pi-tmux-pane-title
-```
-
 Existing Pi processes need `/reload` or a restart after installation.
 
 ## Development

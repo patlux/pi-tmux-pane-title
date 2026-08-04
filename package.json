@@ -1,6 +1,6 @@
 {
   "name": "pi-tmux-pane-title",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Keep the current tmux pane title synchronized with the Pi session name.",
   "type": "module",
   "exports": {
@@ -27,12 +27,14 @@
   },
   "files": [
     "src",
+    "scripts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "test": "node --experimental-strip-types --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
+    "benchmark": "node --experimental-strip-types scripts/benchmark-overhead.mjs",
     "check": "npm run typecheck && npm test && npm pack --dry-run"
   },
   "pi": {

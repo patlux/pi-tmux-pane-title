@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  createPaneTitleSynchronizer,
   normalizeSessionName,
   paneCountArguments,
   paneTitleArguments,
@@ -96,6 +97,41 @@ test("sets pane and single-pane window titles with literal arguments", async () 
       process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT = previousOutput;
     }
   }
+});
+
+test("deduplicates unchanged titles and resets retained state", async () => {
+  const { fakeTmux, output } = await createFakeTmux(2);
+  const previousOutput = process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT;
+  process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT = output;
+  try {
+    const titles = createPaneTitleSynchronizer({
+      env: { TMUX: "/tmp/tmux", TMUX_PANE: "%8" },
+      tmuxBin: fakeTmux,
+      timeoutMs: 5000,
+    });
+    assert.equal(await titles.synchronize("Same task"), true);
+    assert.equal(await titles.synchronize(" Same task "), true);
+    assert.equal((await recordedCalls(output)).length, 2);
+
+    titles.reset();
+    assert.equal(await titles.synchronize("Same task"), true);
+    assert.equal((await recordedCalls(output)).length, 4);
+  } finally {
+    if (previousOutput === undefined) {
+      delete process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT;
+    } else {
+      process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT = previousOutput;
+    }
+  }
+});
+
+test("does not cache failed title updates", async () => {
+  const titles = createPaneTitleSynchronizer({
+    env: { TMUX: "/tmp/tmux", TMUX_PANE: "%9" },
+    tmuxBin: "/missing/tmux",
+  });
+  assert.equal(await titles.synchronize("Retry task"), false);
+  assert.equal(await titles.synchronize("Retry task"), false);
 });
 
 test("does not rename a window containing multiple panes", async () => {

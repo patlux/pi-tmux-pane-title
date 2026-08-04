@@ -1,21 +1,24 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-import { setPaneTitle } from "./title.ts";
-
-function synchronizeTitle(ctx: ExtensionContext): Promise<boolean> {
-  return setPaneTitle(ctx.sessionManager.getSessionName());
-}
+import { createPaneTitleSynchronizer } from "./title.ts";
 
 export default function piTmuxPaneTitle(pi: ExtensionAPI): void {
+  const titles = createPaneTitleSynchronizer();
+
   pi.on("session_start", async (_event, ctx) => {
-    await synchronizeTitle(ctx);
+    titles.reset();
+    await titles.synchronize(ctx.sessionManager.getSessionName());
   });
 
   pi.on("session_info_changed", async (event) => {
-    await setPaneTitle(event.name);
+    await titles.synchronize(event.name);
   });
 
   pi.on("agent_start", async (_event, ctx) => {
-    await synchronizeTitle(ctx);
+    await titles.synchronize(ctx.sessionManager.getSessionName());
+  });
+
+  pi.on("session_shutdown", async () => {
+    titles.reset();
   });
 }

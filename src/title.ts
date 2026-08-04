@@ -1,7 +1,20 @@
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 
-const execFileAsync = promisify(execFile);
+function execFileAsync(
+  file: string,
+  args: readonly string[],
+  timeout: number,
+): Promise<{ stdout: string }> {
+  return new Promise((resolve, reject) => {
+    execFile(file, args, { timeout }, (error, stdout) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve({ stdout });
+    });
+  });
+}
 
 export const DEFAULT_WINDOW_TITLE_LENGTH = 36;
 
@@ -15,6 +28,11 @@ export type SetPaneTitleOptions = Readonly<{
   tmuxBin?: string;
   timeoutMs?: number;
   windowTitleLength?: number;
+}>;
+
+export type PaneTitleSynchronizer = Readonly<{
+  synchronize(name: string | undefined): Promise<boolean>;
+  reset(): void;
 }>;
 
 export function normalizeSessionName(name: string | undefined): string | undefined {
@@ -60,23 +78,54 @@ export async function setPaneTitle(
   const timeout = options.timeoutMs ?? 1000;
 
   try {
-    await execFileAsync(tmuxBin, [...paneTitleArguments(paneId, title)], { timeout });
+    await execFileAsync(tmuxBin, paneTitleArguments(paneId, title), timeout);
   } catch {
     return false;
   }
 
   try {
-    const { stdout } = await execFileAsync(tmuxBin, [...paneCountArguments(paneId)], { timeout });
+    const { stdout } = await execFileAsync(tmuxBin, paneCountArguments(paneId), timeout);
     if (stdout.trim() === "1") {
       const windowTitle = truncateTitle(
         title,
         options.windowTitleLength ?? DEFAULT_WINDOW_TITLE_LENGTH,
       );
-      await execFileAsync(tmuxBin, [...windowTitleArguments(paneId, windowTitle)], { timeout });
+      await execFileAsync(tmuxBin, windowTitleArguments(paneId, windowTitle), timeout);
     }
   } catch {
     // The pane title is still useful when window inspection or renaming fails.
   }
 
   return true;
+}
+
+export function createPaneTitleSynchronizer(
+  options: SetPaneTitleOptions = {},
+): PaneTitleSynchronizer {
+  let lastPaneId: string | undefined;
+  let lastTitle: string | undefined;
+
+  return {
+    async synchronize(name: string | undefined): Promise<boolean> {
+      const title = normalizeSessionName(name);
+      const env = options.env ?? process.env;
+      const paneId = env.TMUX_PANE;
+      if (!title || !env.TMUX || !paneId) {
+        return false;
+      }
+      if (paneId === lastPaneId && title === lastTitle) {
+        return true;
+      }
+      const synchronized = await setPaneTitle(title, options);
+      if (synchronized) {
+        lastPaneId = paneId;
+        lastTitle = title;
+      }
+      return synchronized;
+    },
+    reset(): void {
+      lastPaneId = undefined;
+      lastTitle = undefined;
+    },
+  };
 }

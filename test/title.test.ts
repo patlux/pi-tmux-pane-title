@@ -99,6 +99,31 @@ test("sets pane and single-pane window titles with literal arguments", async () 
   }
 });
 
+test("keeps the whole name as window title when the length is 0", async () => {
+  const { fakeTmux, output } = await createFakeTmux(1);
+  const previousOutput = process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT;
+  process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT = output;
+  const name = "DEMO-42: A ticket title that is much longer than the default window title length";
+  try {
+    assert.equal(
+      await setPaneTitle(name, {
+        env: { TMUX: "/tmp/tmux", TMUX_PANE: "%3" },
+        tmuxBin: fakeTmux,
+        timeoutMs: 5000,
+        windowTitleLength: 0,
+      }),
+      true,
+    );
+    assert.deepEqual((await recordedCalls(output)).at(-1), ["rename-window", "-t", "%3", name]);
+  } finally {
+    if (previousOutput === undefined) {
+      delete process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT;
+    } else {
+      process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT = previousOutput;
+    }
+  }
+});
+
 test("deduplicates unchanged titles and resets retained state", async () => {
   const { fakeTmux, output } = await createFakeTmux(2);
   const previousOutput = process.env.PI_TMUX_PANE_TITLE_TEST_OUTPUT;

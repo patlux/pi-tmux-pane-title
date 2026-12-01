@@ -27,6 +27,7 @@ export type SetPaneTitleOptions = Readonly<{
   env?: TmuxEnvironment;
   tmuxBin?: string;
   timeoutMs?: number;
+  /** Longest window name in characters; 0 keeps the whole session name. */
   windowTitleLength?: number;
 }>;
 

@@ -1,12 +1,16 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
+import { loadConfig } from "./config.ts";
 import { createPaneTitleSynchronizer } from "./title.ts";
 
 export default function piTmuxPaneTitle(pi: ExtensionAPI): void {
-  const titles = createPaneTitleSynchronizer();
+  let titles = createPaneTitleSynchronizer();
 
   pi.on("session_start", async (_event, ctx) => {
-    titles.reset();
+    const { windowTitleLength, warnings } = await loadConfig();
+    for (const warning of warnings) console.warn(`[tmux-pane-title] ${warning}`);
+    // A new synchronizer also forgets the titles of the previous session.
+    titles = createPaneTitleSynchronizer({ windowTitleLength });
     await titles.synchronize(ctx.sessionManager.getSessionName());
   });
 
